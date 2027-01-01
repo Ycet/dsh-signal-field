@@ -23,6 +23,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const EXPECTED_DEFAULTS = Object.freeze({
   enabled: true,
   species: 'humpback',
+  color: '#4d6bfe',
   count: 1,
   speed: 0.5,
   bodySwing: 0.75,
@@ -132,9 +133,8 @@ test('whale: patch 传入的非法值会被归一化收拾', () => {
 test('whale: 未知键被丢弃，不进入状态', () => {
   const next = normalize({
     version: 3,
-    pages: { hero: { whale: { color: '#ff0000', glyphMode: 'kanji', ghost: 1 } } },
+    pages: { hero: { whale: { glyphMode: 'kanji', ghost: 1 } } },
   }).pages.hero.whale;
-  assert.equal('color' in next, false);
   assert.equal('glyphMode' in next, false, '字符风格不迁移，状态里不该出现该键');
   assert.equal('ghost' in next, false);
 });
@@ -163,4 +163,47 @@ test('whale: 设置页写死的 min/max/step 与 WHALE_RANGES 完全一致', asy
     assert.equal(entry.step, range.step, `${entry.key} 的 step 与 WHALE_RANGES 不一致`);
     assert.equal(entry.row, `rowWhale${entry.key[0].toUpperCase()}${entry.key.slice(1)}`);
   }
+});
+
+test('whale: 颜色默认保持 DeepSeek 蓝，旧 v3 存档缺 color 时补默认', () => {
+  const legacy = normalize({
+    version: 3,
+    pages: {
+      hero: { whale: { ...EXPECTED_DEFAULTS, color: undefined } },
+      chat: { whale: { color: undefined } },
+    },
+  });
+  assert.equal(legacy.pages.hero.whale.color, '#4d6bfe');
+  assert.equal(legacy.pages.chat.whale.color, '#4d6bfe');
+});
+
+test('whale: 颜色接受 #RGB / #RRGGBB 并统一为小写，非法值回落默认', () => {
+  const colorOf = (color) =>
+    normalize({ version: 3, pages: { hero: { whale: { color } } } }).pages.hero.whale.color;
+  assert.equal(colorOf('#AABBCC'), '#aabbcc');
+  assert.equal(colorOf('#AbCdEf'), '#abcdef');
+  assert.equal(colorOf('#f60'), '#ff6600');
+  assert.equal(colorOf(' #FF6600 '), '#ff6600');
+  for (const bad of ['red', 'ff6600', '#ff66', '#ff66001', '#gggggg', '', null, 42, {}, []]) {
+    assert.equal(colorOf(bad), '#4d6bfe', `非法颜色 ${String(bad)} 应回落默认`);
+  }
+});
+
+test('whale: 颜色按页面独立 patch，互不串味', () => {
+  const base = defaults();
+  assert.equal(base.pages.hero.whale.color, '#4d6bfe');
+  const next = patch(base, { pages: { hero: { whale: { color: '#FF6600' } } } });
+  assert.equal(next.pages.hero.whale.color, '#ff6600');
+  assert.equal(next.pages.chat.whale.color, '#4d6bfe', '改新建页颜色不得影响聊天页');
+  const back = patch(next, { pages: { hero: { whale: { color: '#4d6bfe' } } } });
+  assert.equal(back.pages.hero.whale.color, '#4d6bfe', '恢复默认色写回');
+  assert.equal(back.pages.chat.whale.color, '#4d6bfe');
+});
+
+test('whale: color 进入 state 后 sameState 感知颜色变化', () => {
+  const a = normalize({ version: 3, pages: { hero: { whale: { color: '#ff6600' } } } });
+  const b = normalize({ version: 3, pages: { hero: { whale: { color: '#ff6600' } } } });
+  const c = normalize({ version: 3, pages: { hero: { whale: { color: '#00ff66' } } } });
+  assert.equal(sameState(a, b), true);
+  assert.equal(sameState(a, c), false);
 });

@@ -20,6 +20,9 @@ import React from "react";
  * 不依赖 DSH 的 Client 组件包（按插件实践要求自绘控件，只用主题 token 取色）。
  */
 
+/** 鲸鱼主色默认值（v0.5.5，镜像 settings.js 的 WHALE_COLOR_DEFAULT；测试会剥掉 import）。 */
+const WHALE_COLOR_FALLBACK = "#4d6bfe";
+
 /**
  * 鲸鱼的 11 个数值项（v0.4.0）。
  *
@@ -104,6 +107,49 @@ function Range(props) {
       onChange: (event) => props.onChange(Number(event.target.value)),
     }),
     h("span", { className: "mui-range-value" }, props.display),
+  );
+}
+
+/**
+ * 颜色选择（v0.5.5，用于「鲸鱼颜色」）。
+ *
+ * 用原生 <input type="color"> 而不是自绘取色面板：浏览器 / 桌面 WebView 各自提供
+ * 一致的取色体验与键盘可访问性；旁边保留十六进制回显与「恢复默认色」按钮，
+ * 让当前色值和回退路径都一目了然。
+ */
+function ColorField(props) {
+  const value = typeof props.value === "string" && /^#[0-9a-fA-F]{6}$/.test(props.value)
+    ? props.value.toLowerCase()
+    : WHALE_COLOR_FALLBACK;
+  return h(
+    React.Fragment,
+    null,
+    h("input", {
+      type: "color",
+      className: "mui-color",
+      value,
+      "aria-label": props.label,
+      disabled: props.disabled ? true : undefined,
+      onChange: (event) => {
+        if (props.disabled) return;
+        props.onChange(String(event.target.value || "").toLowerCase());
+      },
+    }),
+    h("span", { className: "mui-color-hex" }, value.toUpperCase()),
+    h(
+      "button",
+      {
+        type: "button",
+        className: "mui-button mui-color-reset",
+        "aria-label": props.resetLabel,
+        disabled: props.disabled ? true : undefined,
+        onClick: () => {
+          if (props.disabled) return;
+          props.onChange(WHALE_COLOR_FALLBACK);
+        },
+      },
+      props.resetLabel,
+    ),
   );
 }
 
@@ -309,6 +355,17 @@ export function SettingsPage(props) {
           { value: "orca", label: t("whaleOrca") },
         ],
         onChange: (value) => set({ pages: { [pageKey]: { whale: { species: value } } } }),
+      }),
+    ),
+    h(
+      Row,
+      { key: `${pageKey}-whale-color`, label: t("rowWhaleColor"), hint: t("rowWhaleColorHint") },
+      h(ColorField, {
+        label: t("rowWhaleColor"),
+        resetLabel: t("rowWhaleColorReset"),
+        value: whale.color,
+        disabled: locked,
+        onChange: (value) => set({ pages: { [pageKey]: { whale: { color: value } } } }),
       }),
     ),
     h("p", { key: `${pageKey}-whale-numbers-hint`, className: "mui-row-hint" }, t("whaleNumbersHint")),

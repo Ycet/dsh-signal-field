@@ -31,7 +31,11 @@ function blocks(css) {
 
 const HOSTS = [
   { name: '输入框卡片', pattern: /\[data-composer-card\]\s*$/ },
-  { name: 'HUD 面板', pattern: /\.hud-panel\s*$/ },
+  // v0.5.5：HUD 毛玻璃选择器带 :not([data-style="sidebar"]) 限定，仍以插件自有属性开头。
+  {
+    name: 'HUD 面板',
+    pattern: /\.hud-panel(?:\:not\(\[data-style="sidebar"\]\))?\s*$/,
+  },
 ];
 
 test('glass: 所有 backdrop-filter 只挂在伪元素或插件自有叶子图层上', () => {
@@ -84,7 +88,10 @@ test('glass: 宿主以伪元素承载玻璃层', () => {
 
 test('glass: HUD 面板底色与层叠上下文由宿主承担', () => {
   const own = blocks(CSS).find(
-    (block) => /\[data-mui-hud-glass\]\s*\.hud-panel\s*$/.test(block.selector),
+    (block) =>
+      /\[data-mui-hud-glass\]\s*\.hud-panel(?:\:not\(\[data-style="sidebar"\]\))?\s*$/.test(
+        block.selector,
+      ),
   );
   assert.ok(own, '缺少 HUD 面板毛玻璃的宿主规则');
   assert.match(own.body, /isolation:\s*isolate/, '宿主需建立层叠上下文，让 z-index:-1 的玻璃层留在面板内');

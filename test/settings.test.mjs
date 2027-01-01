@@ -39,7 +39,7 @@ function v3Input() {
         enabled: false,
         background: { enabled: false, idle: false, interact: false, intensity: 0.8, speed: 1.75 },
         title: { enabled: false, idle: false, interact: false, speed: 1.5 },
-        whale: { enabled: false, species: 'orca', count: 7, speed: 2, size: 3, fishCount: 300 },
+        whale: { enabled: false, species: 'orca', color: '#FF6600', count: 7, speed: 2, size: 3, fishCount: 300 },
         glass: false,
       },
       chat: {
@@ -66,6 +66,7 @@ test('defaults: v3 结构——全局帧率 + 两页各自的效果分组', () =
     whale: {
       enabled: true,
       species: 'humpback',
+      color: '#4d6bfe',
       count: 1,
       speed: 0.5,
       bodySwing: 0.75,
@@ -108,6 +109,7 @@ test('normalize: 新结构按值读取', () => {
   assert.equal(state.pages.hero.background.speed, 1.75);
   assert.equal(state.pages.hero.title.speed, 1.5);
   assert.equal(state.pages.hero.whale.species, 'orca');
+  assert.equal(state.pages.hero.whale.color, '#ff6600');
   assert.equal(state.pages.hero.whale.fishCount, 300);
   assert.equal(state.pages.chat.background.intensity, 0.65);
   assert.equal(state.pages.chat.glass, false);

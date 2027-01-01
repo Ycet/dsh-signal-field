@@ -97,12 +97,13 @@ test('样式: 补场去掉淡入，内容区仍保留 0.5s 过渡', () => {
   assert.match(base.body, /transition:\s*opacity \.5s/, '内容区的 0.5s 淡入必须保留');
 });
 
-test('设置: runtime 键数基线（v0.5.0 按页重组后的 58 键）', async () => {
+test('设置: runtime 键数基线（v0.5.5 新增鲸鱼颜色 3 键后的 61 键）', async () => {
   const zh = JSON.parse(await readFile(new URL('../locale/zh.json', import.meta.url), 'utf8')).runtime;
   const en = JSON.parse(await readFile(new URL('../locale/en.json', import.meta.url), 'utf8')).runtime;
   // 演进：v0.3.1 33 → v0.4.0 加鲸鱼 18 键 → 51 → 同日补 5 个分组小标题 → 56；
-  // v0.5.0 按页重组：删 13 个旧分组/旧行键、加 15 个新键 → 58。
+  // v0.5.0 按页重组：删 13 个旧分组/旧行键、加 15 个新键 → 58；
+  // v0.5.5 加鲸鱼颜色 3 键（rowWhaleColor / rowWhaleColorHint / rowWhaleColorReset）→ 61。
   // 这里钉住总数与中英同序，任何一侧漏译或顺序错位都会红。
-  assert.equal(Object.keys(zh).length, 58);
+  assert.equal(Object.keys(zh).length, 61);
   assert.deepEqual(Object.keys(zh), Object.keys(en));
 });

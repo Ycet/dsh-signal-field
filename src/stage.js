@@ -204,6 +204,54 @@ export function resolveHudStrip(input) {
 }
 
 /**
+ * 计算 HUD 边栏样式下内容区动效图层需要在左右两侧内缩的像素（v0.5.5）。
+ *
+ * dsh-awesome-hud 的边栏样式给正文 scrollBody 加 padding 让位，但
+ * [data-conversation-content] 的盒子仍覆盖到透明面板下方；内容区信号场/鲸鱼图层
+ * 铺满整个内容面时会从面板下面透出来。这里返回图层相对内容面的 left/right 内缩量：
+ * 面板在右 → 收右边；面板在左 → 收左边；不重叠或参数无效 → 都为 0。
+ *
+ * @param {{ panel?: { left?: number, right?: number, width?: number }, box?: { left?: number, right?: number, width?: number }, side?: string }} input
+ * @returns {{ left: number, right: number }}
+ */
+export function resolveHudSidebarCut(input) {
+  const src = input && typeof input === "object" ? input : {};
+  const panel = src.panel && typeof src.panel === "object" ? src.panel : null;
+  const box = src.box && typeof src.box === "object" ? src.box : null;
+  const empty = { left: 0, right: 0 };
+  if (!panel || !box) return empty;
+  const number = (value, fallback) =>
+    typeof value === "number" && Number.isFinite(value) ? value : fallback;
+  const boxLeft = number(box.left, 0);
+  const boxWidth = number(box.width, number(box.right, boxLeft) - boxLeft);
+  const boxRight = number(box.right, boxLeft + boxWidth);
+  const panelLeft = number(panel.left, 0);
+  const panelWidth = number(panel.width, number(panel.right, panelLeft) - panelLeft);
+  const panelRight = number(panel.right, panelLeft + panelWidth);
+  const width = boxRight - boxLeft;
+  if (!(width > 1) || !(panelRight - panelLeft > 1)) return empty;
+  const overlapLeft = Math.max(boxLeft, panelLeft);
+  const overlapRight = Math.min(boxRight, panelRight);
+  if (overlapRight - overlapLeft < 1) return empty;
+  let side = src.side === "left" || src.side === "right" ? src.side : "";
+  if (!side) {
+    if (panelLeft <= boxLeft + 2) side = "left";
+    else if (panelRight >= boxRight - 2) side = "right";
+    else side = (panelLeft + panelRight) / 2 >= (boxLeft + boxRight) / 2 ? "right" : "left";
+  }
+  if (side === "right") {
+    return {
+      left: 0,
+      right: Math.min(width, Math.max(0, Math.round(boxRight - panelLeft))),
+    };
+  }
+  return {
+    left: Math.min(width, Math.max(0, Math.round(panelRight - boxLeft))),
+    right: 0,
+  };
+}
+
+/**
  * @param {{ store: object, status: object, documentRef: Document }} options
  */
 export function createStage(options) {
@@ -525,6 +573,7 @@ export function createStage(options) {
     return {
       dark: !!dark,
       species: whale.species,
+      color: whale.color,
       count: whale.count,
       size: whale.size,
       speed: whale.speed,
@@ -613,6 +662,7 @@ export function createStage(options) {
       "data-mui-glass-chat",
       "data-mui-title-static",
       "data-mui-hud-glass",
+      "data-mui-hud-sidebar",
     ]) {
       root.removeAttribute(attr);
     }
@@ -620,6 +670,8 @@ export function createStage(options) {
     root.style.removeProperty("--mui-field-bg");
     root.style.removeProperty("--mui-field-wave");
     root.style.removeProperty("--mui-seat-band-h");
+    root.style.removeProperty("--mui-hud-cut-left");
+    root.style.removeProperty("--mui-hud-cut-right");
     // 清空写前判重缓存：下次进入作用范围时必须重新写一遍，不能被缓存挡住。
     lastVar.clear();
   }
@@ -706,6 +758,16 @@ export function createStage(options) {
   }
 
   // ---- HUD 面板背后的补场 ------------------------------------------------
+
+  /**
+   * 读取 dsh-awesome-hud 面板样式（v0.5.5）。
+   * 现行契约为 data-style="card" | "sidebar"；属性缺失或未知值按卡片样式兼容处理。
+   */
+  function hudPanelStyleOf(panel) {
+    if (!panel) return "";
+    const style = panel.getAttribute("data-style");
+    return typeof style === "string" ? style : "";
+  }
 
   /**
    * HUD 面板是 `position:fixed; right:8px` 的悬浮层，浮在内容区右侧。
@@ -904,14 +966,17 @@ export function createStage(options) {
    */
   function syncHudBackdrop(state, dark) {
     const panel = doc.querySelector(".hud-panel");
+    const panelStyle = hudPanelStyleOf(panel);
     const currentScope = pageScopeOf(state, page);
     const pageBackground = backgroundScopeOf(state, page);
-    const wanted =
-      state.enabled &&
-      page !== PAGE_NONE &&
-      !!currentScope.enabled &&
-      !!pageBackground.enabled &&
-      !!panel;
+    // v0.5.5：边栏样式不施加补场与毛玻璃，面板保持 HUD 原生纯色背景。
+    const targets = resolvePanelTargets({
+      page,
+      pageEnabled: currentScope.enabled,
+      backgroundEnabled: pageBackground.enabled,
+      panelStyle,
+    });
+    const wanted = state.enabled && !!panel && targets.hud;
     if (!wanted) {
       destroyHudBackdrop();
       return;
@@ -977,18 +1042,20 @@ export function createStage(options) {
    * 该页关闭鲸鱼、面板关闭、离开会话页时整层销毁：引擎持有 ResizeObserver /
    * IntersectionObserver / window 指针监听，留着不画比拆掉更费。
    */
-  function hudGridWanted(state) {
+  function hudGridWanted(state, panelStyle) {
     return resolvePanelGridTarget({
       page,
       master: state.enabled,
       pageEnabled: pageScopeOf(state, page).enabled,
       whaleEnabled: whaleScopeOf(state, page).enabled,
+      panelStyle,
     });
   }
 
   function syncHudWhale(state, dark) {
     const panel = doc.querySelector(".hud-panel");
-    if (!hudGridWanted(state) || !panel) {
+    const panelStyle = hudPanelStyleOf(panel);
+    if (!hudGridWanted(state, panelStyle) || !panel) {
       destroyHudWhale();
       return;
     }
@@ -1261,6 +1328,40 @@ export function createStage(options) {
 
   // ---- 毛玻璃与根属性 ---------------------------------------------------
 
+  /**
+   * HUD 边栏样式下裁掉内容区图层与面板重叠的一段（v0.5.5）。
+   *
+   * 透明边栏面板下方本来会透出内容区的信号场/鲸鱼；这里通过根属性与 CSS 变量把
+   * [data-mui-field]/[data-mui-whale] 的盒子从面板那一侧内缩，面板区域回到宿主纯色底。
+   * 卡片样式、无面板、面板与内容区不重叠时变量归零，图层恢复铺满。
+   */
+  function syncHudSidebarCut(state) {
+    const root = doc.documentElement;
+    const panel = doc.querySelector(".hud-panel");
+    if (!state.enabled || hudPanelStyleOf(panel) !== "sidebar" || !panel) {
+      setFlag(root, "data-mui-hud-sidebar", false);
+      setVar(root, "--mui-hud-cut-left", "0px");
+      setVar(root, "--mui-hud-cut-right", "0px");
+      return;
+    }
+    let box = null;
+    try {
+      const content = conversationRoot();
+      if (content) box = content.getBoundingClientRect();
+    } catch {
+      box = null;
+    }
+    const sideAttr = panel.getAttribute("data-side");
+    const cut = resolveHudSidebarCut({
+      panel: panelRectOf(panel),
+      box,
+      side: sideAttr === "left" || sideAttr === "right" ? sideAttr : "",
+    });
+    setVar(root, "--mui-hud-cut-left", `${cut.left}px`);
+    setVar(root, "--mui-hud-cut-right", `${cut.right}px`);
+    setFlag(root, "data-mui-hud-sidebar", true);
+  }
+
   function syncRoot(state, dark) {
     // 总开关关闭：不保留任何作用域标记，CSS 全部不匹配即等于原生外观。
     if (!state.enabled) {
@@ -1299,10 +1400,13 @@ export function createStage(options) {
     // HUD 面板没有独立开关：跟随**当前所在页**的总开关 + 背景开关（见 resolvePanelTargets 注释）。
     // v0.5.3 的鲸鱼网格不参与这条闸门：只开鲸鱼、关掉背景时面板保持原生外观（不强制毛玻璃），
     // 网格只铺在面板背后的竖带图层里。
+    // v0.5.5：边栏样式（data-style="sidebar"）下面板保持原生纯色背景，不写玻璃标记。
+    const hudPanelEl = doc.querySelector(".hud-panel");
     const targets = resolvePanelTargets({
       page,
       pageEnabled: pageScopeOf(state, page).enabled,
       backgroundEnabled: backgroundScopeOf(state, page).enabled,
+      panelStyle: hudPanelStyleOf(hudPanelEl),
     });
     setFlag(root, "data-mui-hud-glass", targets.hud);
     // 模糊半径已固定 14px（v0.2.9 移除滑块），这里仍写变量以保持 CSS 单一来源。
@@ -1408,7 +1512,7 @@ export function createStage(options) {
     const hudPanel = doc.querySelector(".hud-panel");
     lines.push("--- panels ---");
     lines.push(
-      `hudPanel: count=${doc.querySelectorAll(".hud-panel").length} ${short(hudPanel)} ${size(hudPanel)} bg=${css(hudPanel, "backgroundColor")} backdrop=${css(hudPanel, "backdropFilter")}`,
+      `hudPanel: count=${doc.querySelectorAll(".hud-panel").length} ${short(hudPanel)} ${size(hudPanel)} style=${hudPanel ? String(hudPanel.getAttribute("data-style") || "card") : "-"} sidebar=${hudPanel && hudPanel.getAttribute("data-style") === "sidebar" ? "yes" : "no"} bg=${css(hudPanel, "backgroundColor")} backdrop=${css(hudPanel, "backdropFilter")}`,
     );
     // 玻璃层挂在 ::before 上，只看宿主元素的 backdrop 是查不出来的，这里把伪元素一并回读：
     // content 为空说明规则没命中（多半是 data-mui-hud-glass 缺失），有 content 但面板仍不透明，
@@ -1544,6 +1648,8 @@ export function createStage(options) {
     watchSeatBand();
 
     syncRoot(state, dark);
+    // v0.5.5：HUD 边栏样式下先收紧内容区图层，再同步信号场/鲸鱼，图层从创建起就避开面板。
+    syncHudSidebarCut(state);
     syncField(state, dark);
     // 必须排在 syncField 之后：鲸鱼图层靠「后插入」取得高于信号场的层叠位置。
     syncWhale(state, dark);
@@ -1578,6 +1684,15 @@ export function createStage(options) {
     // 主题切换（body 上的 attrs）：主题一变毛玻璃与配色就要跟着变，走立刻同步。
     observe(doc.body, { attributes: true, attributeFilter: ["data-ds-dark-theme", "style", "class"] }, () =>
       schedule(true),
+    );
+
+    // v0.5.5：dsh-awesome-hud 在卡片 / 边栏样式、左右停靠、浮层模式间切换时只改
+    // .hud-panel 的 data-style / data-side / data-overlay，不触发 childList/resize 的可靠变化。
+    // 观察整个 body 的这些属性，切换后立刻重算 HUD 图层与边栏裁切。
+    observe(
+      doc.body,
+      { attributes: true, subtree: true, attributeFilter: ["data-style", "data-side", "data-overlay"] },
+      () => schedule(true),
     );
 
     // 根节点：数据阶段属性 / 会话区增删（页面切换的唯一信号）。

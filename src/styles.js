@@ -254,17 +254,29 @@ html[data-mui-active] [data-content-phase="active"] [data-composer-seat]::before
   }
 }
 
+/* ===== HUD 边栏样式下的内容区裁切（v0.5.5）=====
+   dsh-awesome-hud 边栏样式给正文加 padding 让位，但内容面 [data-conversation-content]
+   仍覆盖到透明面板下方；信号场/鲸鱼层（inset:0）于是会从面板里透出来。
+   JS 按 HUD 面板与内容面的实际几何算出左/右内缩量，这里只消费变量。 */
+html[data-mui-hud-sidebar] [data-mui-field]:not([data-mui-field-hud]),
+html[data-mui-hud-sidebar] [data-mui-whale]{
+  left:var(--mui-hud-cut-left, 0px);
+  right:var(--mui-hud-cut-right, 0px);
+}
+
 /* ===== HUD 面板（dsh-awesome-hud）=====
    面板是 position:fixed 的悬浮层，backdrop-filter 取到的正是它背后的信号场。
    模糊必须挂在 ::before 上：backdrop-filter 会为该元素建立 fixed 后代的包含块，
    一旦写在 .hud-panel 本身，面板自己的弹层（.hud-modal / .hud-git-menu / .hud-branch-menu
    / .hud-git-tip 都是面板子树里的 position:fixed 节点）就会以 300px 宽的面板为视口，
    再被 overflow:hidden 裁掉——v0.2.0 正是踩了这个坑。写法与输入框保持一致。
-   未安装该插件时选择器不匹配，无副作用。 */
-html[data-mui-scope][data-mui-hud-glass] .hud-panel{
+   未安装该插件时选择器不匹配，无副作用。
+   v0.5.5：dsh-awesome-hud 边栏样式（data-style="sidebar"）的透明面板必须保持原生纯色背景，
+   因此整套玻璃规则只匹配非边栏样式；属性缺失或未知值按卡片样式兼容。 */
+html[data-mui-scope][data-mui-hud-glass] .hud-panel:not([data-style="sidebar"]){
   isolation:isolate;background:transparent;
 }
-html[data-mui-scope][data-mui-hud-glass] .hud-panel::before{
+html[data-mui-scope][data-mui-hud-glass] .hud-panel:not([data-style="sidebar"])::before{
   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
   background:
     linear-gradient(158deg, rgba(255,255,255,.42), rgba(255,255,255,.08) 52%, rgba(255,255,255,.22)),
@@ -272,13 +284,13 @@ html[data-mui-scope][data-mui-hud-glass] .hud-panel::before{
   -webkit-backdrop-filter:blur(var(--mui-blur, 14px)) saturate(1.6) brightness(1.02);
   backdrop-filter:blur(var(--mui-blur, 14px)) saturate(1.6) brightness(1.02);
 }
-html[data-mui-scope][data-mui-hud-glass][data-mui-dark] .hud-panel::before{
+html[data-mui-scope][data-mui-hud-glass][data-mui-dark] .hud-panel:not([data-style="sidebar"])::before{
   background:
     linear-gradient(158deg, rgba(255,255,255,.12), rgba(255,255,255,.02) 52%, rgba(255,255,255,.06)),
     rgba(28,30,36,.30);
 }
 @supports not (backdrop-filter: blur(1px)){
-  html[data-mui-scope][data-mui-hud-glass] .hud-panel::before{
+  html[data-mui-scope][data-mui-hud-glass] .hud-panel:not([data-style="sidebar"])::before{
     background:color-mix(in srgb, var(--dsw-alias-bg-layer-1) 92%, transparent);
   }
 }
@@ -436,6 +448,22 @@ html[data-mui-scope][data-mui-hud-glass][data-mui-dark] .hud-panel::before{
 }
 .mui-button:hover{background:color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent)}
 .mui-button:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+/* 鲸鱼颜色选择（v0.5.5）：原生 color 输入只统一尺寸与边框，色块外观交给系统控件，
+   避免自绘取色器在 Web / 桌面端产生差异；十六进制回显与恢复默认沿用插件现有视觉语言。 */
+.mui-color{
+  flex:none;width:36px;height:26px;padding:0;border:1px solid var(--dsw-alias-border-l2);
+  border-radius:8px;background:transparent;cursor:pointer;
+}
+.mui-color:disabled{opacity:.5;cursor:not-allowed}
+.mui-color:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+.mui-color::-webkit-color-swatch-wrapper{padding:2px}
+.mui-color::-webkit-color-swatch{border:0;border-radius:5px}
+.mui-color::-moz-color-swatch{border:0;border-radius:5px}
+.mui-color-hex{
+  min-width:64px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);
+}
+.mui-button.mui-color-reset{padding:2px 8px}
 .mui-toast{font-size:12px;line-height:18px;color:var(--dsw-alias-state-success-primary)}
 @media (prefers-reduced-motion: reduce){
   [data-mui-field],[data-mui-field] > canvas,.mui-switch,.mui-switch::after,.mui-button,.mui-disclosure,.mui-disclosure-icon{transition:none}

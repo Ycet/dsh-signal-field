@@ -24,7 +24,18 @@ function element(tag) {
   const attrs = new Map();
   const node = {
     tagName: String(tag).toUpperCase(),
-    style: { setProperty() {}, removeProperty() {} },
+    style: {
+      values: new Map(),
+      setProperty(name, value) {
+        this.values.set(String(name), String(value));
+      },
+      removeProperty(name) {
+        this.values.delete(String(name));
+      },
+      getPropertyValue(name) {
+        return this.values.get(String(name)) || '';
+      },
+    },
     dataset: {},
     children: [],
     firstChild: null,
@@ -130,14 +141,24 @@ function documentStub(options) {
   if (panel) {
     panel.className = 'hud-panel';
     panel.setAttribute('data-side', 'right');
+    // v0.5.5：HUD 面板样式（card / sidebar），缺省模拟现行卡片样式。
+    panel.setAttribute('data-style', (options && options.hudPanelStyle) || 'card');
     const overlay = element('div');
     overlay.append(panel);
     doc.body.append(overlay);
     doc.hudPanel = panel;
     doc.hudOverlay = overlay;
     // 内容区 900x800，面板贴住内容区右缘、两侧各留一点视口边距：带子应为 900→1220。
-    if (conversation) conversation.rect = { left: 0, top: 0, width: 900, height: 800, right: 900, bottom: 800 };
-    panel.rect = { left: 908, top: 12, width: 300, height: 760, right: 1208, bottom: 772 };
+    // v0.5.5 新增 hudPanelOverlap：模拟边栏样式下内容面仍铺到视口右缘、被面板盖住 300px 的布局。
+    const overlap = !!(options && options.hudPanelOverlap);
+    if (conversation) {
+      conversation.rect = overlap
+        ? { left: 0, top: 0, width: 1220, height: 800, right: 1220, bottom: 800 }
+        : { left: 0, top: 0, width: 900, height: 800, right: 900, bottom: 800 };
+    }
+    panel.rect = overlap
+      ? { left: 920, top: 12, width: 300, height: 760, right: 1220, bottom: 772 }
+      : { left: 908, top: 12, width: 300, height: 760, right: 1208, bottom: 772 };
     doc.documentElement.clientWidth = 1220;
     doc.documentElement.clientHeight = 820;
   }
@@ -391,6 +412,7 @@ test('wiring: 面板页上残留的作用域属性会被清理干净', async () 
     'data-mui-glass-hero',
     'data-mui-glass-chat',
     'data-mui-title-static',
+    'data-mui-hud-sidebar',
   ];
   for (const attr of scopeAttrs) root.setAttribute(attr, '');
   assert.equal(scopeAttrs.every((attr) => root.hasAttribute(attr)), true);
@@ -719,4 +741,119 @@ test('wiring: 没有 HUD 面板时不建网格层', async () => {
   // 没有面板就没有 HUD 图层；内容区鲸鱼层不受影响。
   const { doc } = await mountWith(undefined, 'hero');
   assert.equal(doc.hudOverlay, undefined);
+});
+
+// ---- v0.5.5：HUD 边栏样式保持原生纯色背景 -------------------------------
+
+test('wiring: HUD 边栏样式下不挂补场与网格，不写玻璃标记，内容区图层不受影响', async () => {
+  const { doc, overlay, layers } = await mountWith(undefined, 'hero', undefined, {
+    hudPanel: true,
+    hudPanelStyle: 'sidebar',
+  });
+  const root = doc.documentElement;
+  assert.equal(root.hasAttribute('data-mui-hud-glass'), false, '边栏样式不得写 HUD 玻璃标记');
+  const backdrop = overlay.children.find((child) => child.hasAttribute('data-mui-field-hud'));
+  assert.equal(backdrop, undefined, '边栏样式不应创建 HUD 补场');
+  assert.equal(hudGridLayers(overlay).length, 0, '边栏样式不应创建 HUD 鲸鱼网格');
+  // 内容区自己的背景与鲸鱼图层仍按原开关创建（HUD 样式只影响面板区域）。
+  assert.ok(
+    doc.conversation.children.some((child) => child.hasAttribute('data-mui-field')),
+    '内容区信号场不受 HUD 样式影响',
+  );
+  assert.equal(layers.length, 1, '内容区鲸鱼图层不受 HUD 样式影响');
+});
+
+test('wiring: HUD 卡片样式仍保留补场、网格与玻璃标记（v0.5.4 回归）', async () => {
+  const { doc, overlay } = await mountWith(undefined, 'hero', undefined, {
+    hudPanel: true,
+    hudPanelStyle: 'card',
+  });
+  const root = doc.documentElement;
+  assert.equal(root.hasAttribute('data-mui-hud-glass'), true, '卡片样式应保留 HUD 玻璃标记');
+  const backdrop = overlay.children.find((child) => child.hasAttribute('data-mui-field-hud'));
+  assert.ok(backdrop, '卡片样式应创建 HUD 补场');
+  assert.equal(hudGridLayers(overlay).length, 1, '卡片样式应创建 HUD 鲸鱼网格');
+});
+
+test('wiring: 面板缺少 data-style 时按卡片样式兼容', async () => {
+  const { mod, doc } = await loadModule({ conversationPhase: 'hero', hudPanel: true });
+  doc.hudPanel.removeAttribute('data-style');
+  const ctx = {
+    effect(factory) {
+      const dispose = factory();
+      return () => {
+        if (typeof dispose === 'function') dispose();
+      };
+    },
+    locale: { register: () => () => {}, bind: () => (key) => key },
+    slots: {
+      inject(_key, callback) {
+        callback();
+      },
+      register() {
+        return () => {};
+      },
+    },
+  };
+  assert.doesNotThrow(() => mod.apply(ctx));
+  assert.equal(doc.documentElement.hasAttribute('data-mui-hud-glass'), true, '缺省样式按卡片保留玻璃');
+  const overlay = doc.hudOverlay;
+  assert.ok(overlay.children.some((child) => child.hasAttribute('data-mui-field-hud')), '缺省样式应创建补场');
+});
+
+test('wiring: 自检包含 HUD 面板样式与边栏判定', async () => {
+  const { mod, doc } = await loadModule({ conversationPhase: 'hero', hudPanel: true, hudPanelStyle: 'sidebar' });
+  let options = null;
+  const ctx = {
+    effect(factory) {
+      factory();
+      return () => {};
+    },
+    locale: { register: () => () => {}, bind: () => (key) => key },
+    slots: {
+      inject(_key, callback) {
+        callback();
+      },
+      register(config) {
+        options = config;
+        return () => {};
+      },
+    },
+  };
+  mod.apply(ctx);
+  const text = options.inject().diagnose();
+  assert.match(text, /style=sidebar/, '自检应回读 HUD 面板样式');
+  assert.match(text, /sidebar=yes/, '自检应标明边栏判定');
+  assert.match(text, /hudBackdrop: null/, '边栏样式下补场应为空');
+  assert.match(text, /hudWhale: null/, '边栏样式下网格应为空');
+});
+
+test('wiring: HUD 边栏样式下内容区图层收边到面板左缘，切回卡片样式后复位', async () => {
+  const { doc, overlay } = await mountWith(undefined, 'hero', undefined, {
+    hudPanel: true,
+    hudPanelStyle: 'sidebar',
+    hudPanelOverlap: true,
+  });
+  const root = doc.documentElement;
+  assert.equal(root.hasAttribute('data-mui-hud-sidebar'), true, '边栏样式应写入裁切根属性');
+  assert.equal(root.style.getPropertyValue('--mui-hud-cut-right'), '300px', '右侧面板应让内容区图层右侧收 300px');
+  assert.equal(root.style.getPropertyValue('--mui-hud-cut-left'), '0px');
+  // 面板区域仍不创建 HUD 自己的补场/网格。
+  assert.equal(overlay.children.some((child) => child.hasAttribute('data-mui-field-hud')), false);
+  assert.equal(hudGridLayers(overlay).length, 0);
+  // 内容区信号场与鲸鱼图层保留，裁切由 CSS 变量作用在它们身上。
+  assert.ok(doc.conversation.children.some((child) => child.hasAttribute('data-mui-field')));
+  assert.ok(doc.conversation.children.some((child) => child.hasAttribute('data-mui-whale')));
+});
+
+test('wiring: HUD 卡片样式不写边栏裁切属性，裁切变量归零', async () => {
+  const { doc } = await mountWith(undefined, 'hero', undefined, {
+    hudPanel: true,
+    hudPanelStyle: 'card',
+    hudPanelOverlap: true,
+  });
+  const root = doc.documentElement;
+  assert.equal(root.hasAttribute('data-mui-hud-sidebar'), false, '卡片样式不得启用内容区裁切');
+  assert.equal(root.style.getPropertyValue('--mui-hud-cut-right'), '0px');
+  assert.equal(root.style.getPropertyValue('--mui-hud-cut-left'), '0px');
 });

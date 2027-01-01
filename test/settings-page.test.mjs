@@ -234,6 +234,7 @@ test('设置页: 行顺序符合按页结构（含折叠区里的行）', () => 
     'rowTitleSpeed',
     'rowWhale',
     'rowWhaleSpecies',
+    'rowWhaleColor',
     'rowGlass',
     // 卡片 3：聊天会话页（v0.5.1 起有鲸鱼，仍然没有标题）
     'pageMaster',
@@ -244,6 +245,7 @@ test('设置页: 行顺序符合按页结构（含折叠区里的行）', () => 
     'rowBackgroundSpeed',
     'rowWhale',
     'rowWhaleSpecies',
+    'rowWhaleColor',
     'rowGlass',
   ]);
 });
@@ -472,7 +474,9 @@ test('设置页: 聊天页鲸鱼开关关闭后该页鲸鱼折叠区控件置灰
       node.props &&
       (node.props.className === 'mui-num-input' ||
         node.props.className === 'mui-seg-item' ||
-        node.props.className === 'mui-switch'),
+        node.props.className === 'mui-switch' ||
+        node.props.className === 'mui-color' ||
+        node.props.className === 'mui-button mui-color-reset'),
   );
   assert.ok(controls.length > 0, '聊天页鲸鱼折叠区应有控件');
   for (const node of controls) assert.equal(node.props.disabled, true);
@@ -521,5 +525,64 @@ test('设置页: 渲染结果不再包含作用范围说明与自检入口', asy
   // v0.2.10：作用范围说明、共存说明与自检信息块都已从界面移除
   for (const gone of ['t("scopeNote")', 't("coexist")', 't("diag")', 'mui-diag']) {
     assert.equal(PAGE_SOURCE.includes(gone), false, `界面不应再包含：${gone}`);
+  }
+});
+
+test('设置页: 两页各有鲸鱼颜色控件，默认显示 #4D6BFE，写入各自页面分组', () => {
+  const page = createPage(defaults());
+  const colors = elementsOf(
+    page.tree,
+    (node) => node.props && node.props.className === 'mui-color',
+  );
+  assert.equal(colors.length, 2, '新建页与聊天页各一个鲸鱼颜色输入');
+  for (const node of colors) {
+    assert.equal(node.props.type, 'color');
+    assert.equal(node.props.value, '#4d6bfe');
+    assert.equal(node.props.disabled, undefined);
+    assert.equal(typeof node.props.onChange, 'function');
+  }
+
+  const heroCard = cardOf(page.tree, 'groupHeroPage');
+  const heroColor = elementsOf(
+    heroCard,
+    (node) => node.props && node.props.className === 'mui-color',
+  )[0];
+  heroColor.props.onChange({ target: { value: '#FF6600' } });
+  assert.deepEqual(page.updates[0], { pages: { hero: { whale: { color: '#ff6600' } } } });
+
+  const chatCard = cardOf(page.tree, 'groupChatPage');
+  const chatColor = elementsOf(
+    chatCard,
+    (node) => node.props && node.props.className === 'mui-color',
+  )[0];
+  chatColor.props.onChange({ target: { value: '#00ff66' } });
+  assert.deepEqual(page.updates[1], { pages: { chat: { whale: { color: '#00ff66' } } } });
+});
+
+test('设置页: 鲸鱼颜色恢复默认按钮写回 #4d6bfe，锁定态禁用', () => {
+  const state = defaults();
+  state.pages.hero.whale.color = '#ff6600';
+  const page = createPage(state);
+  const heroCard = cardOf(page.tree, 'groupHeroPage');
+  const reset = elementsOf(
+    heroCard,
+    (node) => node.props && node.props.className === 'mui-button mui-color-reset',
+  )[0];
+  assert.ok(reset, '缺少恢复默认色按钮');
+  assert.equal(reset.props['aria-label'], 'rowWhaleColorReset');
+  assert.equal(reset.props.disabled, undefined);
+  reset.props.onClick();
+  assert.deepEqual(page.updates[0], { pages: { hero: { whale: { color: '#4d6bfe' } } } });
+
+  const lockedState = defaults();
+  lockedState.pages.hero.whale.enabled = false;
+  const lockedPage = createPage(lockedState);
+  const lockedCard = cardOf(lockedPage.tree, 'groupHeroPage');
+  for (const cls of ['mui-color', 'mui-button mui-color-reset']) {
+    const node = elementsOf(
+      lockedCard,
+      (candidate) => candidate.props && candidate.props.className === cls,
+    )[0];
+    assert.equal(node.props.disabled, true, `${cls} 在鲸鱼关闭时应禁用`);
   }
 });

@@ -21,7 +21,7 @@ window.__ModuleLoader__.load({
         "pageHeroHint": "关闭后新建会话页恢复 DSH 原生外观（背景、标题、鲸鱼、输入框毛玻璃与 HUD 面板补场一并停用）。",
         "pageChatHint": "关闭后聊天会话页恢复 DSH 原生外观（背景、鲸鱼、输入框毛玻璃与 HUD 面板补场一并停用）。",
         "rowBackground": "背景",
-        "rowBackgroundHint": "该页是否显示信号场；关闭后这一页不再显示背景，HUD 面板区域的补场与面板毛玻璃也随之关闭（标题、鲸鱼、输入框毛玻璃不受影响）。",
+        "rowBackgroundHint": "该页是否显示信号场；关闭后这一页不再显示背景，HUD 面板区域的补场与面板毛玻璃也随之关闭。HUD 面板为边栏样式时始终不显示动效背景（标题、鲸鱼、输入框毛玻璃不受影响）。",
         "rowBackgroundIdle": "背景默认动效",
         "rowBackgroundIdleHint": "噪声波自走流动；关闭后信号场静止（仍然可见）。",
         "rowBackgroundInteract": "背景鼠标交互",
@@ -39,9 +39,12 @@ window.__ModuleLoader__.load({
         "rowTitleSpeed": "标题动画速度",
         "rowTitleSpeedHint": "扫光跑马灯、揭示镜头与悬停转虚线的快慢；1× 即当前观感。拖动即时生效，不会重播。",
         "rowWhale": "鲸鱼",
-        "rowWhaleHint": "在当前会话页叠一层 ASCII 鲸鱼，压在信号场之上；新建页与聊天页各有一套参数，「轨迹」「统计」视图同样可见。HUD 面板所在竖带也会铺同一套底纹网格与指针/点击交互（不含鲸鱼），它跟随本开关、不受背景开关影响。",
+        "rowWhaleHint": "在当前会话页叠一层 ASCII 鲸鱼，压在信号场之上；新建页与聊天页各有一套参数，「轨迹」「统计」视图同样可见。HUD 面板为卡片样式时，所在竖带也会铺同一套底纹网格与指针/点击交互（不含鲸鱼），它跟随本开关、不受背景开关影响；边栏样式下 HUD 面板保持原生纯色背景，不显示该网格。",
         "rowWhaleSpecies": "鲸鱼种类",
         "rowWhaleSpeciesHint": "座头鲸胸鳍更长、尾鳍更宽；虎鲸体型略小并带白色斑纹。",
+        "rowWhaleColor": "鲸鱼颜色",
+        "rowWhaleColorHint": "鲸鱼、鱼群、尾迹与 HUD 卡片网格共用的主色；默认 DeepSeek 蓝 #4d6bfe，按当前页单独保存，改动即时生效。",
+        "rowWhaleColorReset": "恢复默认色",
         "whaleHumpback": "座头鲸",
         "whaleOrca": "虎鲸",
         "whaleNumbersHint": "以下参数只作用于当前页的鲸鱼，即时生效。改动「种类 / 数量 / 大小 / 字符栅格 / 小鱼数量」会重建整片海洋；其余参数是热更新，不会重播。",
@@ -81,7 +84,7 @@ window.__ModuleLoader__.load({
         "pageHeroHint": "When off, the new session page returns to the stock DSH look (backdrop, headline, whales, composer glass and the HUD panel backing field all stop).",
         "pageChatHint": "When off, the chat page returns to the stock DSH look (backdrop, whales, composer glass and the HUD panel backing field all stop).",
         "rowBackground": "Backdrop",
-        "rowBackgroundHint": "Whether this page shows the signal field; when off this page shows no backdrop, and the HUD panel's backing field and glass turn off with it (headline, whales and composer glass are unaffected).",
+        "rowBackgroundHint": "Whether this page shows the signal field; when off this page shows no backdrop, and the HUD panel's backing field and glass turn off with it. In the HUD's sidebar style the animated backdrop is never shown (headline, whales and composer glass are unaffected).",
         "rowBackgroundIdle": "Backdrop default motion",
         "rowBackgroundIdleHint": "The noise wave drifts on its own; when off the signal field is static but still visible.",
         "rowBackgroundInteract": "Backdrop pointer interaction",
@@ -99,9 +102,12 @@ window.__ModuleLoader__.load({
         "rowTitleSpeed": "Headline animation speed",
         "rowTitleSpeedHint": "How fast the sweep runner, reveal lens and hover-to-outline transitions run; 1× is the current feel. Applies live while dragging, with no replay.",
         "rowWhale": "Whales",
-        "rowWhaleHint": "Stacks an ASCII whale layer on the current page, above the signal field; the new-session and chat pages keep separate parameters, and the Trace and Stats views show it too. The HUD panel's band also gets the same ASCII grid with pointer/click interaction (no whales); it follows this switch, not the backdrop switch.",
+        "rowWhaleHint": "Stacks an ASCII whale layer on the current page, above the signal field; the new-session and chat pages keep separate parameters, and the Trace and Stats views show it too. In the HUD's card style the panel's band also gets the same ASCII grid with pointer/click interaction (no whales); it follows this switch, not the backdrop switch. In the sidebar style the HUD panel keeps its native solid background and shows no grid.",
         "rowWhaleSpecies": "Whale species",
         "rowWhaleSpeciesHint": "Humpback has longer flippers and wider flukes; orca is slightly smaller with white markings.",
+        "rowWhaleColor": "Whale color",
+        "rowWhaleColorHint": "Primary color shared by whales, fish, wakes and the HUD card grid; defaults to DeepSeek blue #4d6bfe, saved per page and applied live.",
+        "rowWhaleColorReset": "Reset color",
         "whaleHumpback": "Humpback",
         "whaleOrca": "Orca",
         "whaleNumbersHint": "These apply to the whales on the current page only and take effect immediately. Changing species, whale count, size, cell size or fish count rebuilds the whole ocean; the rest update in place without replaying.",
@@ -217,10 +223,17 @@ window.__ModuleLoader__.load({
     /** 鲸鱼种类的合法取值：座头鲸 / 虎鲸。 */
     const WHALE_SPECIES = Object.freeze(['humpback', 'orca']);
 
+    /**
+     * 鲸鱼主色的默认值（v0.5.5 起可由用户按页自定义）。
+     * 与 v0.4.0 迁移时固定使用的 DeepSeek 蓝保持一致，升级不改变既有观感。
+     */
+    const WHALE_COLOR_DEFAULT = '#4d6bfe';
+
     /** whale 分组里可由 patch() 合并的键。 */
     const WHALE_KEYS = Object.freeze([
       'enabled',
       'species',
+      'color',
       'count',
       'speed',
       'bodySwing',
@@ -292,6 +305,7 @@ window.__ModuleLoader__.load({
       return {
         enabled: true,
         species: 'humpback',
+        color: WHALE_COLOR_DEFAULT,
         count: 1,
         speed: 0.5,
         bodySwing: 0.75,
@@ -304,6 +318,30 @@ window.__ModuleLoader__.load({
         fishCount: 188,
         wake: 1,
       };
+    }
+
+    /**
+     * 归一化鲸鱼主色：接受 #RGB / #RRGGBB（大小写不敏感），统一输出小写 #rrggbb。
+     * 任何非法输入（非字符串、空串、缺少 #、位数不对、非十六进制）回落到 fallback；
+     * fallback 本身非法时再回落到 WHALE_COLOR_DEFAULT，保证结果永远是合法色值。
+     */
+    function colorValue(input, fallback = WHALE_COLOR_DEFAULT) {
+      const fallbackValue =
+        typeof fallback === 'string' && /^#[0-9a-f]{6}$/i.test(fallback)
+          ? fallback.toLowerCase()
+          : WHALE_COLOR_DEFAULT;
+      if (typeof input !== 'string') return fallbackValue;
+      const raw = input.trim();
+      const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(raw);
+      if (!match) return fallbackValue;
+      const digits =
+        match[1].length === 3
+          ? match[1]
+              .split('')
+              .map((char) => char + char)
+              .join('')
+          : match[1];
+      return `#${digits.toLowerCase()}`;
     }
 
     /**
@@ -388,6 +426,7 @@ window.__ModuleLoader__.load({
       return {
         enabled: bool(src.enabled, base.enabled),
         species: WHALE_SPECIES.includes(src.species) ? src.species : base.species,
+        color: colorValue(src.color, base.color),
         count: num(src.count, WHALE_RANGES.count, base.count),
         speed: num(src.speed, WHALE_RANGES.speed, base.speed),
         bodySwing: num(src.bodySwing, WHALE_RANGES.bodySwing, base.bodySwing),
@@ -749,14 +788,18 @@ window.__ModuleLoader__.load({
      *
      * v0.5.3 的鲸鱼网格**不改变**这条规则：网格只在自己的图层里绘制，
      * 面板玻璃仍然只跟随「背景」，不会因为鲸鱼开着就变成毛玻璃。
+     * v0.5.5 增加边栏样式例外：`dsh-awesome-hud` 的 `.hud-panel[data-style="sidebar"]`
+     * 是通高贴边的透明面板，按产品要求保持 HUD 原生纯色背景，不再补充动效背景与毛玻璃。
      *
-     * @param {{ page?: string, pageEnabled?: unknown, backgroundEnabled?: unknown }} input
+     * @param {{ page?: string, pageEnabled?: unknown, backgroundEnabled?: unknown, panelStyle?: string }} input
      * @returns {{ hud: boolean }}
      */
     function resolvePanelTargets(input) {
       const src = input && typeof input === "object" ? input : {};
       const inScope = src.page === PAGE_HERO || src.page === PAGE_CHAT;
       if (!inScope) return { hud: false };
+      // 边栏样式（含窄窗口浮层）：面板区域回到 DSH 主题的纯色背景，不施加补场/毛玻璃。
+      if (src.panelStyle === "sidebar") return { hud: false };
       return { hud: !!src.pageEnabled && !!src.backgroundEnabled };
     }
 
@@ -773,11 +816,15 @@ window.__ModuleLoader__.load({
      * 因此直接复用 {@link resolveWhaleTarget}；本函数只承担「语义命名 + 单一出口」的职责，
      * 面板是否存在、带子几何是否有效由调用方（stage.js）继续判定。
      *
-     * @param {{ page?: string, pageEnabled?: unknown, master?: unknown, whaleEnabled?: unknown }} input
+     * v0.5.5：边栏样式同样排除；卡片样式与属性缺失/未知时保持既有行为。
+     *
+     * @param {{ page?: string, pageEnabled?: unknown, master?: unknown, whaleEnabled?: unknown, panelStyle?: string }} input
      * @returns {boolean}
      */
     function resolvePanelGridTarget(input) {
-      return resolveWhaleTarget(input);
+      const src = input && typeof input === "object" ? input : {};
+      if (src.panelStyle === "sidebar") return false;
+      return resolveWhaleTarget(src);
     }
 
     /**
@@ -4430,8 +4477,23 @@ window.__ModuleLoader__.load({
       var STEP = 1 / 60;
       var MAX_STEPS = 4;
 
-      /** 鲸鱼图形的固定配色：沿用 dsh-ascii-whales 的出厂默认 DeepSeek 蓝。 */
+      /** 鲸鱼图形的默认配色：沿用 dsh-ascii-whales 的出厂默认 DeepSeek 蓝（v0.5.5 起可由用户自定义）。 */
       var WHALE_COLOR = "#4d6bfe";
+
+      /**
+       * 把外部传入的颜色收紧成 #rrggbb（v0.5.5）。
+       * 接受 #RRGGBB 与 #RGB、大小写不敏感；非法输入回落默认色，
+       * 避免 setTheme() 里 parseInt 得到 NaN 后把整片画布染坏。
+       */
+      function whaleColorOf(value) {
+        if (typeof value !== "string") return WHALE_COLOR;
+        const raw = value.trim();
+        if (/^#[0-9a-fA-F]{6}$/.test(raw)) return raw.toLowerCase();
+        if (/^#[0-9a-fA-F]{3}$/.test(raw)) {
+          return "#" + raw.slice(1).split("").map((char) => char + char).join("").toLowerCase();
+        }
+        return WHALE_COLOR;
+      }
 
       /** 多鲸时逐条缩小的比例表（与上游 background.mjs 一致）。 */
       var WHALE_SIZE_STEPS = [1, 0.7, 0.84, 0.77, 0.65, 0.9];
@@ -4692,6 +4754,7 @@ window.__ModuleLoader__.load({
        * @param {number} [options.fps] 帧率上限（0 = 不限）
        * @param {boolean} [options.interact] 是否响应鼠标
        * @param {boolean} [options.gridOnly] 只画底纹网格与指针交互，不生成鲸鱼与鱼群（v0.5.3）
+       * @param {string} [options.color] 鲸鱼主色 #rrggbb / #rgb（v0.5.5，默认 #4d6bfe）
        * @returns {InstanceType<typeof OceanEngine>}
        */
       function create(canvas, options) {
@@ -4702,6 +4765,8 @@ window.__ModuleLoader__.load({
         // 点击会经 splash 写一圈快速扩散的能量点，网格因此仍然可交互；
         // 这样也避免改动上游渲染主循环。
         const gridOnly = src.gridOnly === true;
+        // v0.5.5：主色由调用方传入（设置层已归一化，这里再兜底一次防止绕过设置层直接调用）。
+        const color = whaleColorOf(src.color);
         const kind = src.species === "orca" ? "orca" : "whale";
         const baseSize = typeof src.size === "number" && Number.isFinite(src.size) ? src.size : 1;
         const whales = [];
@@ -4724,7 +4789,7 @@ window.__ModuleLoader__.load({
           src.gridOpacity,
           fishCount,
           src.wake,
-          WHALE_COLOR,
+          color,
           "ascii",
           false,
           "primary",
@@ -4738,7 +4803,7 @@ window.__ModuleLoader__.load({
         );
       }
 
-      return { create, paceDecision, STEP, MAX_STEPS, WHALE_PACE_TOLERANCE_MS, OceanEngine };
+      return { create, paceDecision, whaleColorOf, STEP, MAX_STEPS, WHALE_PACE_TOLERANCE_MS, OceanEngine };
     })();
 
 
@@ -4766,6 +4831,20 @@ window.__ModuleLoader__.load({
 
     /** 鲸鱼等宽字体的字重（Geist Mono 600 子集）。 */
     const WHALE_FONT_WEIGHT = "600";
+
+    /** 鲸鱼主色的兜底默认值（与 settings.js 的 WHALE_COLOR_DEFAULT 一致，适配器不依赖设置模块）。 */
+    const WHALE_FIELD_COLOR_DEFAULT = "#4d6bfe";
+
+    /** 把外部颜色收紧为 #rrggbb；非法值回落默认色（v0.5.5）。 */
+    function whaleFieldColor(value) {
+      if (typeof value !== "string") return WHALE_FIELD_COLOR_DEFAULT;
+      const raw = value.trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(raw)) return raw.toLowerCase();
+      if (/^#[0-9a-fA-F]{3}$/.test(raw)) {
+        return "#" + raw.slice(1).split("").map((char) => char + char).join("").toLowerCase();
+      }
+      return WHALE_FIELD_COLOR_DEFAULT;
+    }
 
     /**
      * 创建一个鲸鱼图层控制器。
@@ -4838,6 +4917,7 @@ window.__ModuleLoader__.load({
        * @param {number} [input.fps]
        * @param {boolean} [input.interact]
        * @param {boolean} [input.gridOnly] 只画底纹网格与指针交互，不生成鲸鱼与鱼群（v0.5.3）
+       * @param {string} [input.color] 鲸鱼主色 #rrggbb / #rgb（v0.5.5，默认 #4d6bfe）
        */
       function update(input) {
         if (disposed || failed) return;
@@ -4859,6 +4939,7 @@ window.__ModuleLoader__.load({
         const opacity = finite(src.opacity, 1);
         const fps = finite(src.fps, 0);
         const interact = src.interact !== false;
+        const color = whaleFieldColor(src.color);
 
         // 透明度只是图层的一件事，写在变量上；判重避免每帧重写 style。
         if (opacity !== lastOpacity) {
@@ -4869,8 +4950,8 @@ window.__ModuleLoader__.load({
         // 种群签名：只有这些决定「有几个实体、多大、格子多细」，改动必须重建引擎。
         // v0.5.3 把 gridOnly 也放进来：网格-only 与完整海洋是两种引擎形态，切换必须重建。
         const nextPopulation = `${gridOnly ? "grid" : "full"}|${species}|${count}|${size}|${gridScale}|${fishCount}`;
-        // 观感签名：其余能热更新的参数，外加主题。
-        const nextAppearance = `${speed}|${bodySwing}|${turnAgility}|${tailFrequency}|${dark}|${gridOpacity}|${wake}`;
+        // 观感签名：其余能热更新的参数，外加主题与鲸鱼主色（v0.5.5）。
+        const nextAppearance = `${speed}|${bodySwing}|${turnAgility}|${tailFrequency}|${dark}|${gridOpacity}|${wake}|${color}`;
 
         if (engine && nextPopulation !== population) {
           engine.destroy();
@@ -4883,6 +4964,7 @@ window.__ModuleLoader__.load({
             engine = WHALE_ENGINE.create(element, {
               dark,
               species,
+              color,
               count,
               size,
               speed,
@@ -4919,7 +5001,7 @@ window.__ModuleLoader__.load({
             dark,
             gridOpacity,
             wake,
-            "#4d6bfe",
+            color,
             false,
             "primary",
             bodySwing,
@@ -5219,17 +5301,29 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /* ===== HUD 边栏样式下的内容区裁切（v0.5.5）=====
+       dsh-awesome-hud 边栏样式给正文加 padding 让位，但内容面 [data-conversation-content]
+       仍覆盖到透明面板下方；信号场/鲸鱼层（inset:0）于是会从面板里透出来。
+       JS 按 HUD 面板与内容面的实际几何算出左/右内缩量，这里只消费变量。 */
+    html[data-mui-hud-sidebar] [data-mui-field]:not([data-mui-field-hud]),
+    html[data-mui-hud-sidebar] [data-mui-whale]{
+      left:var(--mui-hud-cut-left, 0px);
+      right:var(--mui-hud-cut-right, 0px);
+    }
+
     /* ===== HUD 面板（dsh-awesome-hud）=====
        面板是 position:fixed 的悬浮层，backdrop-filter 取到的正是它背后的信号场。
        模糊必须挂在 ::before 上：backdrop-filter 会为该元素建立 fixed 后代的包含块，
        一旦写在 .hud-panel 本身，面板自己的弹层（.hud-modal / .hud-git-menu / .hud-branch-menu
        / .hud-git-tip 都是面板子树里的 position:fixed 节点）就会以 300px 宽的面板为视口，
        再被 overflow:hidden 裁掉——v0.2.0 正是踩了这个坑。写法与输入框保持一致。
-       未安装该插件时选择器不匹配，无副作用。 */
-    html[data-mui-scope][data-mui-hud-glass] .hud-panel{
+       未安装该插件时选择器不匹配，无副作用。
+       v0.5.5：dsh-awesome-hud 边栏样式（data-style="sidebar"）的透明面板必须保持原生纯色背景，
+       因此整套玻璃规则只匹配非边栏样式；属性缺失或未知值按卡片样式兼容。 */
+    html[data-mui-scope][data-mui-hud-glass] .hud-panel:not([data-style="sidebar"]){
       isolation:isolate;background:transparent;
     }
-    html[data-mui-scope][data-mui-hud-glass] .hud-panel::before{
+    html[data-mui-scope][data-mui-hud-glass] .hud-panel:not([data-style="sidebar"])::before{
       content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
       background:
         linear-gradient(158deg, rgba(255,255,255,.42), rgba(255,255,255,.08) 52%, rgba(255,255,255,.22)),
@@ -5237,13 +5331,13 @@ window.__ModuleLoader__.load({
       -webkit-backdrop-filter:blur(var(--mui-blur, 14px)) saturate(1.6) brightness(1.02);
       backdrop-filter:blur(var(--mui-blur, 14px)) saturate(1.6) brightness(1.02);
     }
-    html[data-mui-scope][data-mui-hud-glass][data-mui-dark] .hud-panel::before{
+    html[data-mui-scope][data-mui-hud-glass][data-mui-dark] .hud-panel:not([data-style="sidebar"])::before{
       background:
         linear-gradient(158deg, rgba(255,255,255,.12), rgba(255,255,255,.02) 52%, rgba(255,255,255,.06)),
         rgba(28,30,36,.30);
     }
     @supports not (backdrop-filter: blur(1px)){
-      html[data-mui-scope][data-mui-hud-glass] .hud-panel::before{
+      html[data-mui-scope][data-mui-hud-glass] .hud-panel:not([data-style="sidebar"])::before{
         background:color-mix(in srgb, var(--dsw-alias-bg-layer-1) 92%, transparent);
       }
     }
@@ -5401,6 +5495,22 @@ window.__ModuleLoader__.load({
     }
     .mui-button:hover{background:color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent)}
     .mui-button:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+    /* 鲸鱼颜色选择（v0.5.5）：原生 color 输入只统一尺寸与边框，色块外观交给系统控件，
+       避免自绘取色器在 Web / 桌面端产生差异；十六进制回显与恢复默认沿用插件现有视觉语言。 */
+    .mui-color{
+      flex:none;width:36px;height:26px;padding:0;border:1px solid var(--dsw-alias-border-l2);
+      border-radius:8px;background:transparent;cursor:pointer;
+    }
+    .mui-color:disabled{opacity:.5;cursor:not-allowed}
+    .mui-color:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+    .mui-color::-webkit-color-swatch-wrapper{padding:2px}
+    .mui-color::-webkit-color-swatch{border:0;border-radius:5px}
+    .mui-color::-moz-color-swatch{border:0;border-radius:5px}
+    .mui-color-hex{
+      min-width:64px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+      font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);
+    }
+    .mui-button.mui-color-reset{padding:2px 8px}
     .mui-toast{font-size:12px;line-height:18px;color:var(--dsw-alias-state-success-primary)}
     @media (prefers-reduced-motion: reduce){
       [data-mui-field],[data-mui-field] > canvas,.mui-switch,.mui-switch::after,.mui-button,.mui-disclosure,.mui-disclosure-icon{transition:none}
@@ -5620,6 +5730,54 @@ window.__ModuleLoader__.load({
       const height = Math.max(0, viewportHeight - top);
       if (width < 2 || height < 2) return empty;
       return { side, left, top, width, height };
+    }
+
+    /**
+     * 计算 HUD 边栏样式下内容区动效图层需要在左右两侧内缩的像素（v0.5.5）。
+     *
+     * dsh-awesome-hud 的边栏样式给正文 scrollBody 加 padding 让位，但
+     * [data-conversation-content] 的盒子仍覆盖到透明面板下方；内容区信号场/鲸鱼图层
+     * 铺满整个内容面时会从面板下面透出来。这里返回图层相对内容面的 left/right 内缩量：
+     * 面板在右 → 收右边；面板在左 → 收左边；不重叠或参数无效 → 都为 0。
+     *
+     * @param {{ panel?: { left?: number, right?: number, width?: number }, box?: { left?: number, right?: number, width?: number }, side?: string }} input
+     * @returns {{ left: number, right: number }}
+     */
+    function resolveHudSidebarCut(input) {
+      const src = input && typeof input === "object" ? input : {};
+      const panel = src.panel && typeof src.panel === "object" ? src.panel : null;
+      const box = src.box && typeof src.box === "object" ? src.box : null;
+      const empty = { left: 0, right: 0 };
+      if (!panel || !box) return empty;
+      const number = (value, fallback) =>
+        typeof value === "number" && Number.isFinite(value) ? value : fallback;
+      const boxLeft = number(box.left, 0);
+      const boxWidth = number(box.width, number(box.right, boxLeft) - boxLeft);
+      const boxRight = number(box.right, boxLeft + boxWidth);
+      const panelLeft = number(panel.left, 0);
+      const panelWidth = number(panel.width, number(panel.right, panelLeft) - panelLeft);
+      const panelRight = number(panel.right, panelLeft + panelWidth);
+      const width = boxRight - boxLeft;
+      if (!(width > 1) || !(panelRight - panelLeft > 1)) return empty;
+      const overlapLeft = Math.max(boxLeft, panelLeft);
+      const overlapRight = Math.min(boxRight, panelRight);
+      if (overlapRight - overlapLeft < 1) return empty;
+      let side = src.side === "left" || src.side === "right" ? src.side : "";
+      if (!side) {
+        if (panelLeft <= boxLeft + 2) side = "left";
+        else if (panelRight >= boxRight - 2) side = "right";
+        else side = (panelLeft + panelRight) / 2 >= (boxLeft + boxRight) / 2 ? "right" : "left";
+      }
+      if (side === "right") {
+        return {
+          left: 0,
+          right: Math.min(width, Math.max(0, Math.round(boxRight - panelLeft))),
+        };
+      }
+      return {
+        left: Math.min(width, Math.max(0, Math.round(panelRight - boxLeft))),
+        right: 0,
+      };
     }
 
     /**
@@ -5944,6 +6102,7 @@ window.__ModuleLoader__.load({
         return {
           dark: !!dark,
           species: whale.species,
+          color: whale.color,
           count: whale.count,
           size: whale.size,
           speed: whale.speed,
@@ -6032,6 +6191,7 @@ window.__ModuleLoader__.load({
           "data-mui-glass-chat",
           "data-mui-title-static",
           "data-mui-hud-glass",
+          "data-mui-hud-sidebar",
         ]) {
           root.removeAttribute(attr);
         }
@@ -6039,6 +6199,8 @@ window.__ModuleLoader__.load({
         root.style.removeProperty("--mui-field-bg");
         root.style.removeProperty("--mui-field-wave");
         root.style.removeProperty("--mui-seat-band-h");
+        root.style.removeProperty("--mui-hud-cut-left");
+        root.style.removeProperty("--mui-hud-cut-right");
         // 清空写前判重缓存：下次进入作用范围时必须重新写一遍，不能被缓存挡住。
         lastVar.clear();
       }
@@ -6125,6 +6287,16 @@ window.__ModuleLoader__.load({
       }
 
       // ---- HUD 面板背后的补场 ------------------------------------------------
+
+      /**
+       * 读取 dsh-awesome-hud 面板样式（v0.5.5）。
+       * 现行契约为 data-style="card" | "sidebar"；属性缺失或未知值按卡片样式兼容处理。
+       */
+      function hudPanelStyleOf(panel) {
+        if (!panel) return "";
+        const style = panel.getAttribute("data-style");
+        return typeof style === "string" ? style : "";
+      }
 
       /**
        * HUD 面板是 `position:fixed; right:8px` 的悬浮层，浮在内容区右侧。
@@ -6323,14 +6495,17 @@ window.__ModuleLoader__.load({
        */
       function syncHudBackdrop(state, dark) {
         const panel = doc.querySelector(".hud-panel");
+        const panelStyle = hudPanelStyleOf(panel);
         const currentScope = pageScopeOf(state, page);
         const pageBackground = backgroundScopeOf(state, page);
-        const wanted =
-          state.enabled &&
-          page !== PAGE_NONE &&
-          !!currentScope.enabled &&
-          !!pageBackground.enabled &&
-          !!panel;
+        // v0.5.5：边栏样式不施加补场与毛玻璃，面板保持 HUD 原生纯色背景。
+        const targets = resolvePanelTargets({
+          page,
+          pageEnabled: currentScope.enabled,
+          backgroundEnabled: pageBackground.enabled,
+          panelStyle,
+        });
+        const wanted = state.enabled && !!panel && targets.hud;
         if (!wanted) {
           destroyHudBackdrop();
           return;
@@ -6396,18 +6571,20 @@ window.__ModuleLoader__.load({
        * 该页关闭鲸鱼、面板关闭、离开会话页时整层销毁：引擎持有 ResizeObserver /
        * IntersectionObserver / window 指针监听，留着不画比拆掉更费。
        */
-      function hudGridWanted(state) {
+      function hudGridWanted(state, panelStyle) {
         return resolvePanelGridTarget({
           page,
           master: state.enabled,
           pageEnabled: pageScopeOf(state, page).enabled,
           whaleEnabled: whaleScopeOf(state, page).enabled,
+          panelStyle,
         });
       }
 
       function syncHudWhale(state, dark) {
         const panel = doc.querySelector(".hud-panel");
-        if (!hudGridWanted(state) || !panel) {
+        const panelStyle = hudPanelStyleOf(panel);
+        if (!hudGridWanted(state, panelStyle) || !panel) {
           destroyHudWhale();
           return;
         }
@@ -6680,6 +6857,40 @@ window.__ModuleLoader__.load({
 
       // ---- 毛玻璃与根属性 ---------------------------------------------------
 
+      /**
+       * HUD 边栏样式下裁掉内容区图层与面板重叠的一段（v0.5.5）。
+       *
+       * 透明边栏面板下方本来会透出内容区的信号场/鲸鱼；这里通过根属性与 CSS 变量把
+       * [data-mui-field]/[data-mui-whale] 的盒子从面板那一侧内缩，面板区域回到宿主纯色底。
+       * 卡片样式、无面板、面板与内容区不重叠时变量归零，图层恢复铺满。
+       */
+      function syncHudSidebarCut(state) {
+        const root = doc.documentElement;
+        const panel = doc.querySelector(".hud-panel");
+        if (!state.enabled || hudPanelStyleOf(panel) !== "sidebar" || !panel) {
+          setFlag(root, "data-mui-hud-sidebar", false);
+          setVar(root, "--mui-hud-cut-left", "0px");
+          setVar(root, "--mui-hud-cut-right", "0px");
+          return;
+        }
+        let box = null;
+        try {
+          const content = conversationRoot();
+          if (content) box = content.getBoundingClientRect();
+        } catch {
+          box = null;
+        }
+        const sideAttr = panel.getAttribute("data-side");
+        const cut = resolveHudSidebarCut({
+          panel: panelRectOf(panel),
+          box,
+          side: sideAttr === "left" || sideAttr === "right" ? sideAttr : "",
+        });
+        setVar(root, "--mui-hud-cut-left", `${cut.left}px`);
+        setVar(root, "--mui-hud-cut-right", `${cut.right}px`);
+        setFlag(root, "data-mui-hud-sidebar", true);
+      }
+
       function syncRoot(state, dark) {
         // 总开关关闭：不保留任何作用域标记，CSS 全部不匹配即等于原生外观。
         if (!state.enabled) {
@@ -6718,10 +6929,13 @@ window.__ModuleLoader__.load({
         // HUD 面板没有独立开关：跟随**当前所在页**的总开关 + 背景开关（见 resolvePanelTargets 注释）。
         // v0.5.3 的鲸鱼网格不参与这条闸门：只开鲸鱼、关掉背景时面板保持原生外观（不强制毛玻璃），
         // 网格只铺在面板背后的竖带图层里。
+        // v0.5.5：边栏样式（data-style="sidebar"）下面板保持原生纯色背景，不写玻璃标记。
+        const hudPanelEl = doc.querySelector(".hud-panel");
         const targets = resolvePanelTargets({
           page,
           pageEnabled: pageScopeOf(state, page).enabled,
           backgroundEnabled: backgroundScopeOf(state, page).enabled,
+          panelStyle: hudPanelStyleOf(hudPanelEl),
         });
         setFlag(root, "data-mui-hud-glass", targets.hud);
         // 模糊半径已固定 14px（v0.2.9 移除滑块），这里仍写变量以保持 CSS 单一来源。
@@ -6827,7 +7041,7 @@ window.__ModuleLoader__.load({
         const hudPanel = doc.querySelector(".hud-panel");
         lines.push("--- panels ---");
         lines.push(
-          `hudPanel: count=${doc.querySelectorAll(".hud-panel").length} ${short(hudPanel)} ${size(hudPanel)} bg=${css(hudPanel, "backgroundColor")} backdrop=${css(hudPanel, "backdropFilter")}`,
+          `hudPanel: count=${doc.querySelectorAll(".hud-panel").length} ${short(hudPanel)} ${size(hudPanel)} style=${hudPanel ? String(hudPanel.getAttribute("data-style") || "card") : "-"} sidebar=${hudPanel && hudPanel.getAttribute("data-style") === "sidebar" ? "yes" : "no"} bg=${css(hudPanel, "backgroundColor")} backdrop=${css(hudPanel, "backdropFilter")}`,
         );
         // 玻璃层挂在 ::before 上，只看宿主元素的 backdrop 是查不出来的，这里把伪元素一并回读：
         // content 为空说明规则没命中（多半是 data-mui-hud-glass 缺失），有 content 但面板仍不透明，
@@ -6963,6 +7177,8 @@ window.__ModuleLoader__.load({
         watchSeatBand();
 
         syncRoot(state, dark);
+        // v0.5.5：HUD 边栏样式下先收紧内容区图层，再同步信号场/鲸鱼，图层从创建起就避开面板。
+        syncHudSidebarCut(state);
         syncField(state, dark);
         // 必须排在 syncField 之后：鲸鱼图层靠「后插入」取得高于信号场的层叠位置。
         syncWhale(state, dark);
@@ -6997,6 +7213,15 @@ window.__ModuleLoader__.load({
         // 主题切换（body 上的 attrs）：主题一变毛玻璃与配色就要跟着变，走立刻同步。
         observe(doc.body, { attributes: true, attributeFilter: ["data-ds-dark-theme", "style", "class"] }, () =>
           schedule(true),
+        );
+
+        // v0.5.5：dsh-awesome-hud 在卡片 / 边栏样式、左右停靠、浮层模式间切换时只改
+        // .hud-panel 的 data-style / data-side / data-overlay，不触发 childList/resize 的可靠变化。
+        // 观察整个 body 的这些属性，切换后立刻重算 HUD 图层与边栏裁切。
+        observe(
+          doc.body,
+          { attributes: true, subtree: true, attributeFilter: ["data-style", "data-side", "data-overlay"] },
+          () => schedule(true),
         );
 
         // 根节点：数据阶段属性 / 会话区增删（页面切换的唯一信号）。
@@ -7060,6 +7285,9 @@ window.__ModuleLoader__.load({
      * 只做三件事：把设置渲染成开关/滑块/分段/数字框、把改动写回 store、在必要时说明降级状态。
      * 不依赖 DSH 的 Client 组件包（按插件实践要求自绘控件，只用主题 token 取色）。
      */
+
+    /** 鲸鱼主色默认值（v0.5.5，镜像 settings.js 的 WHALE_COLOR_DEFAULT；测试会剥掉 import）。 */
+    const WHALE_COLOR_FALLBACK = "#4d6bfe";
 
     /**
      * 鲸鱼的 11 个数值项（v0.4.0）。
@@ -7145,6 +7373,49 @@ window.__ModuleLoader__.load({
           onChange: (event) => props.onChange(Number(event.target.value)),
         }),
         h("span", { className: "mui-range-value" }, props.display),
+      );
+    }
+
+    /**
+     * 颜色选择（v0.5.5，用于「鲸鱼颜色」）。
+     *
+     * 用原生 <input type="color"> 而不是自绘取色面板：浏览器 / 桌面 WebView 各自提供
+     * 一致的取色体验与键盘可访问性；旁边保留十六进制回显与「恢复默认色」按钮，
+     * 让当前色值和回退路径都一目了然。
+     */
+    function ColorField(props) {
+      const value = typeof props.value === "string" && /^#[0-9a-fA-F]{6}$/.test(props.value)
+        ? props.value.toLowerCase()
+        : WHALE_COLOR_FALLBACK;
+      return h(
+        React.Fragment,
+        null,
+        h("input", {
+          type: "color",
+          className: "mui-color",
+          value,
+          "aria-label": props.label,
+          disabled: props.disabled ? true : undefined,
+          onChange: (event) => {
+            if (props.disabled) return;
+            props.onChange(String(event.target.value || "").toLowerCase());
+          },
+        }),
+        h("span", { className: "mui-color-hex" }, value.toUpperCase()),
+        h(
+          "button",
+          {
+            type: "button",
+            className: "mui-button mui-color-reset",
+            "aria-label": props.resetLabel,
+            disabled: props.disabled ? true : undefined,
+            onClick: () => {
+              if (props.disabled) return;
+              props.onChange(WHALE_COLOR_FALLBACK);
+            },
+          },
+          props.resetLabel,
+        ),
       );
     }
 
@@ -7350,6 +7621,17 @@ window.__ModuleLoader__.load({
               { value: "orca", label: t("whaleOrca") },
             ],
             onChange: (value) => set({ pages: { [pageKey]: { whale: { species: value } } } }),
+          }),
+        ),
+        h(
+          Row,
+          { key: `${pageKey}-whale-color`, label: t("rowWhaleColor"), hint: t("rowWhaleColorHint") },
+          h(ColorField, {
+            label: t("rowWhaleColor"),
+            resetLabel: t("rowWhaleColorReset"),
+            value: whale.color,
+            disabled: locked,
+            onChange: (value) => set({ pages: { [pageKey]: { whale: { color: value } } } }),
           }),
         ),
         h("p", { key: `${pageKey}-whale-numbers-hint`, className: "mui-row-hint" }, t("whaleNumbersHint")),

@@ -51,14 +51,18 @@ export function resolvePageKind(input) {
  *
  * v0.5.3 的鲸鱼网格**不改变**这条规则：网格只在自己的图层里绘制，
  * 面板玻璃仍然只跟随「背景」，不会因为鲸鱼开着就变成毛玻璃。
+ * v0.5.5 增加边栏样式例外：`dsh-awesome-hud` 的 `.hud-panel[data-style="sidebar"]`
+ * 是通高贴边的透明面板，按产品要求保持 HUD 原生纯色背景，不再补充动效背景与毛玻璃。
  *
- * @param {{ page?: string, pageEnabled?: unknown, backgroundEnabled?: unknown }} input
+ * @param {{ page?: string, pageEnabled?: unknown, backgroundEnabled?: unknown, panelStyle?: string }} input
  * @returns {{ hud: boolean }}
  */
 export function resolvePanelTargets(input) {
   const src = input && typeof input === "object" ? input : {};
   const inScope = src.page === PAGE_HERO || src.page === PAGE_CHAT;
   if (!inScope) return { hud: false };
+  // 边栏样式（含窄窗口浮层）：面板区域回到 DSH 主题的纯色背景，不施加补场/毛玻璃。
+  if (src.panelStyle === "sidebar") return { hud: false };
   return { hud: !!src.pageEnabled && !!src.backgroundEnabled };
 }
 
@@ -75,11 +79,15 @@ export function resolvePanelTargets(input) {
  * 因此直接复用 {@link resolveWhaleTarget}；本函数只承担「语义命名 + 单一出口」的职责，
  * 面板是否存在、带子几何是否有效由调用方（stage.js）继续判定。
  *
- * @param {{ page?: string, pageEnabled?: unknown, master?: unknown, whaleEnabled?: unknown }} input
+ * v0.5.5：边栏样式同样排除；卡片样式与属性缺失/未知时保持既有行为。
+ *
+ * @param {{ page?: string, pageEnabled?: unknown, master?: unknown, whaleEnabled?: unknown, panelStyle?: string }} input
  * @returns {boolean}
  */
 export function resolvePanelGridTarget(input) {
-  return resolveWhaleTarget(input);
+  const src = input && typeof input === "object" ? input : {};
+  if (src.panelStyle === "sidebar") return false;
+  return resolveWhaleTarget(src);
 }
 
 /**

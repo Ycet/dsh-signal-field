@@ -1576,8 +1576,23 @@ var AsciiRenderer = class {
   var STEP = 1 / 60;
   var MAX_STEPS = 4;
 
-  /** 鲸鱼图形的固定配色：沿用 dsh-ascii-whales 的出厂默认 DeepSeek 蓝。 */
+  /** 鲸鱼图形的默认配色：沿用 dsh-ascii-whales 的出厂默认 DeepSeek 蓝（v0.5.5 起可由用户自定义）。 */
   var WHALE_COLOR = "#4d6bfe";
+
+  /**
+   * 把外部传入的颜色收紧成 #rrggbb（v0.5.5）。
+   * 接受 #RRGGBB 与 #RGB、大小写不敏感；非法输入回落默认色，
+   * 避免 setTheme() 里 parseInt 得到 NaN 后把整片画布染坏。
+   */
+  function whaleColorOf(value) {
+    if (typeof value !== "string") return WHALE_COLOR;
+    const raw = value.trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(raw)) return raw.toLowerCase();
+    if (/^#[0-9a-fA-F]{3}$/.test(raw)) {
+      return "#" + raw.slice(1).split("").map((char) => char + char).join("").toLowerCase();
+    }
+    return WHALE_COLOR;
+  }
 
   /** 多鲸时逐条缩小的比例表（与上游 background.mjs 一致）。 */
   var WHALE_SIZE_STEPS = [1, 0.7, 0.84, 0.77, 0.65, 0.9];
@@ -1838,6 +1853,7 @@ var AsciiRenderer = class {
    * @param {number} [options.fps] 帧率上限（0 = 不限）
    * @param {boolean} [options.interact] 是否响应鼠标
    * @param {boolean} [options.gridOnly] 只画底纹网格与指针交互，不生成鲸鱼与鱼群（v0.5.3）
+   * @param {string} [options.color] 鲸鱼主色 #rrggbb / #rgb（v0.5.5，默认 #4d6bfe）
    * @returns {InstanceType<typeof OceanEngine>}
    */
   function create(canvas, options) {
@@ -1848,6 +1864,8 @@ var AsciiRenderer = class {
     // 点击会经 splash 写一圈快速扩散的能量点，网格因此仍然可交互；
     // 这样也避免改动上游渲染主循环。
     const gridOnly = src.gridOnly === true;
+    // v0.5.5：主色由调用方传入（设置层已归一化，这里再兜底一次防止绕过设置层直接调用）。
+    const color = whaleColorOf(src.color);
     const kind = src.species === "orca" ? "orca" : "whale";
     const baseSize = typeof src.size === "number" && Number.isFinite(src.size) ? src.size : 1;
     const whales = [];
@@ -1870,7 +1888,7 @@ var AsciiRenderer = class {
       src.gridOpacity,
       fishCount,
       src.wake,
-      WHALE_COLOR,
+      color,
       "ascii",
       false,
       "primary",
@@ -1884,5 +1902,5 @@ var AsciiRenderer = class {
     );
   }
 
-  return { create, paceDecision, STEP, MAX_STEPS, WHALE_PACE_TOLERANCE_MS, OceanEngine };
+  return { create, paceDecision, whaleColorOf, STEP, MAX_STEPS, WHALE_PACE_TOLERANCE_MS, OceanEngine };
 })();

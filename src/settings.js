@@ -86,10 +86,17 @@ export const WHALE_RANGES = Object.freeze({
 /** 鲸鱼种类的合法取值：座头鲸 / 虎鲸。 */
 export const WHALE_SPECIES = Object.freeze(['humpback', 'orca']);
 
+/**
+ * 鲸鱼主色的默认值（v0.5.5 起可由用户按页自定义）。
+ * 与 v0.4.0 迁移时固定使用的 DeepSeek 蓝保持一致，升级不改变既有观感。
+ */
+export const WHALE_COLOR_DEFAULT = '#4d6bfe';
+
 /** whale 分组里可由 patch() 合并的键。 */
 const WHALE_KEYS = Object.freeze([
   'enabled',
   'species',
+  'color',
   'count',
   'speed',
   'bodySwing',
@@ -161,6 +168,7 @@ function whaleDefaults() {
   return {
     enabled: true,
     species: 'humpback',
+    color: WHALE_COLOR_DEFAULT,
     count: 1,
     speed: 0.5,
     bodySwing: 0.75,
@@ -173,6 +181,30 @@ function whaleDefaults() {
     fishCount: 188,
     wake: 1,
   };
+}
+
+/**
+ * 归一化鲸鱼主色：接受 #RGB / #RRGGBB（大小写不敏感），统一输出小写 #rrggbb。
+ * 任何非法输入（非字符串、空串、缺少 #、位数不对、非十六进制）回落到 fallback；
+ * fallback 本身非法时再回落到 WHALE_COLOR_DEFAULT，保证结果永远是合法色值。
+ */
+export function colorValue(input, fallback = WHALE_COLOR_DEFAULT) {
+  const fallbackValue =
+    typeof fallback === 'string' && /^#[0-9a-f]{6}$/i.test(fallback)
+      ? fallback.toLowerCase()
+      : WHALE_COLOR_DEFAULT;
+  if (typeof input !== 'string') return fallbackValue;
+  const raw = input.trim();
+  const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(raw);
+  if (!match) return fallbackValue;
+  const digits =
+    match[1].length === 3
+      ? match[1]
+          .split('')
+          .map((char) => char + char)
+          .join('')
+      : match[1];
+  return `#${digits.toLowerCase()}`;
 }
 
 /**
@@ -257,6 +289,7 @@ function normalizeWhale(value, base) {
   return {
     enabled: bool(src.enabled, base.enabled),
     species: WHALE_SPECIES.includes(src.species) ? src.species : base.species,
+    color: colorValue(src.color, base.color),
     count: num(src.count, WHALE_RANGES.count, base.count),
     speed: num(src.speed, WHALE_RANGES.speed, base.speed),
     bodySwing: num(src.bodySwing, WHALE_RANGES.bodySwing, base.bodySwing),

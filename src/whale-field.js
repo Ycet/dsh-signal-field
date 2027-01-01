@@ -23,6 +23,20 @@ const WHALE_FONT_FAMILY = '"Whales Mono", ui-monospace, Menlo, monospace';
 /** 鲸鱼等宽字体的字重（Geist Mono 600 子集）。 */
 const WHALE_FONT_WEIGHT = "600";
 
+/** 鲸鱼主色的兜底默认值（与 settings.js 的 WHALE_COLOR_DEFAULT 一致，适配器不依赖设置模块）。 */
+const WHALE_FIELD_COLOR_DEFAULT = "#4d6bfe";
+
+/** 把外部颜色收紧为 #rrggbb；非法值回落默认色（v0.5.5）。 */
+function whaleFieldColor(value) {
+  if (typeof value !== "string") return WHALE_FIELD_COLOR_DEFAULT;
+  const raw = value.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(raw)) return raw.toLowerCase();
+  if (/^#[0-9a-fA-F]{3}$/.test(raw)) {
+    return "#" + raw.slice(1).split("").map((char) => char + char).join("").toLowerCase();
+  }
+  return WHALE_FIELD_COLOR_DEFAULT;
+}
+
 /**
  * 创建一个鲸鱼图层控制器。
  *
@@ -94,6 +108,7 @@ export function createWhaleField(layer, options) {
    * @param {number} [input.fps]
    * @param {boolean} [input.interact]
    * @param {boolean} [input.gridOnly] 只画底纹网格与指针交互，不生成鲸鱼与鱼群（v0.5.3）
+   * @param {string} [input.color] 鲸鱼主色 #rrggbb / #rgb（v0.5.5，默认 #4d6bfe）
    */
   function update(input) {
     if (disposed || failed) return;
@@ -115,6 +130,7 @@ export function createWhaleField(layer, options) {
     const opacity = finite(src.opacity, 1);
     const fps = finite(src.fps, 0);
     const interact = src.interact !== false;
+    const color = whaleFieldColor(src.color);
 
     // 透明度只是图层的一件事，写在变量上；判重避免每帧重写 style。
     if (opacity !== lastOpacity) {
@@ -125,8 +141,8 @@ export function createWhaleField(layer, options) {
     // 种群签名：只有这些决定「有几个实体、多大、格子多细」，改动必须重建引擎。
     // v0.5.3 把 gridOnly 也放进来：网格-only 与完整海洋是两种引擎形态，切换必须重建。
     const nextPopulation = `${gridOnly ? "grid" : "full"}|${species}|${count}|${size}|${gridScale}|${fishCount}`;
-    // 观感签名：其余能热更新的参数，外加主题。
-    const nextAppearance = `${speed}|${bodySwing}|${turnAgility}|${tailFrequency}|${dark}|${gridOpacity}|${wake}`;
+    // 观感签名：其余能热更新的参数，外加主题与鲸鱼主色（v0.5.5）。
+    const nextAppearance = `${speed}|${bodySwing}|${turnAgility}|${tailFrequency}|${dark}|${gridOpacity}|${wake}|${color}`;
 
     if (engine && nextPopulation !== population) {
       engine.destroy();
@@ -139,6 +155,7 @@ export function createWhaleField(layer, options) {
         engine = WHALE_ENGINE.create(element, {
           dark,
           species,
+          color,
           count,
           size,
           speed,
@@ -175,7 +192,7 @@ export function createWhaleField(layer, options) {
         dark,
         gridOpacity,
         wake,
-        "#4d6bfe",
+        color,
         false,
         "primary",
         bodySwing,
